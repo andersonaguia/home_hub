@@ -1,0 +1,30 @@
+# Pilha local do home_hub. Uso: docker compose up -d --build
+services:
+  hub:
+    build: .
+    env_file: .env
+    environment:
+      # Fixado aqui para não herdar o NODE_ENV de desenvolvimento do .env:
+      # em produção o Swagger fica desligado.
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      # Só a própria máquina alcança o broker até a Fase 3, quando entram
+      # usuário e senha por dispositivo e a porta é aberta para a rede local.
+      - "127.0.0.1:1883:1883"
+    restart: unless-stopped
+
+volumes:
+  mosquitto-data:
