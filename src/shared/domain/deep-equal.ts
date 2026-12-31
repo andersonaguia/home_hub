@@ -1,4 +1,3 @@
-/** Igualdade estrutural para valores simples (primitivos, datas, arrays e objetos). */
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (a instanceof Date && b instanceof Date) {

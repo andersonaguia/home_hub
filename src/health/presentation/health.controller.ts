@@ -34,7 +34,6 @@ export class HealthController {
   async get(): Promise<HealthResponse> {
     const report = await this.checkHealth.execute();
 
-    // O motivo da falha vai para o log; a resposta HTTP não expõe detalhes internos.
     for (const [name, check] of Object.entries(report.checks)) {
       if (check.status === 'down') {
         this.logger.error(`Dependência "${name}" indisponível: ${check.error}`);

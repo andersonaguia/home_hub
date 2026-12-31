@@ -1,72 +1,86 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
 import {
   OPENAPI_JSON_PATH,
   OPENAPI_UI_PATH,
   setupOpenApi,
 } from '../src/shared/presentation/openapi.js';
+import { createTestApp, type TestApp } from './support/create-test-app.js';
 
 describe('Documentação OpenAPI (e2e)', () => {
-  let dir: string;
-  let app: INestApplication<App> | undefined;
-
-  async function createApp(withDocs: boolean): Promise<INestApplication<App>> {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    const created = moduleRef.createNestApplication<INestApplication<App>>();
-    if (withDocs) setupOpenApi(created);
-    await created.init();
-    return created;
-  }
-
-  beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'home-hub-e2e-'));
-    process.env.TURSO_DATABASE_URL = `file:${join(dir, 'e2e.db')}`;
-    delete process.env.TURSO_AUTH_TOKEN;
-  });
+  let test: TestApp | undefined;
 
   afterEach(async () => {
-    await app?.close();
-    app = undefined;
+    await test?.close();
+    test = undefined;
   });
 
-  afterAll(() => {
-    rmSync(dir, { recursive: true, force: true });
-  });
+  const withDocs = () => createTestApp({ setup: setupOpenApi });
 
-  it('descreve o /health a partir do esquema de validação', async () => {
-    app = await createApp(true);
+  interface Schema {
+    $ref?: string;
+    required?: string[];
+    properties: Record<string, { enum?: string[]; maxLength?: number }>;
+  }
+  interface Operation {
+    security?: unknown;
+    requestBody: { content: Record<string, { schema: Schema }> };
+    responses: Record<string, { content: Record<string, { schema: Schema }> }>;
+  }
+  interface Document {
+    paths: Record<string, Record<string, Operation>>;
+    components: { schemas: Record<string, Schema> };
+  }
 
-    const { body } = await request(app.getHttpServer())
+  const fetchDocument = async (): Promise<Document> => {
+    const response = await request(test!.app.getHttpServer())
       .get(`/${OPENAPI_JSON_PATH}`)
       .expect(200);
+    return response.body as Document;
+  };
 
-    const ok = body.paths['/health'].get.responses['200'];
-    const schema = ok.content['application/json'].schema;
-    const resolved = schema.$ref
-      ? body.components.schemas[schema.$ref.split('/').pop()]
-      : schema;
+  const resolve = (document: Document, schema: Schema): Schema => {
+    const name = schema.$ref?.split('/').pop();
+    return name ? document.components.schemas[name]! : schema;
+  };
 
-    expect(Object.keys(resolved.properties)).toEqual([
+  it('descreve o /health a partir do esquema de validação', async () => {
+    test = await withDocs();
+
+    const body = await fetchDocument();
+
+    const responses = body.paths['/health']!.get!.responses;
+    const schema = resolve(
+      body,
+      responses['200']!.content['application/json']!.schema,
+    );
+    expect(Object.keys(schema.properties)).toEqual([
       'status',
       'checkedAt',
       'checks',
     ]);
-    expect(resolved.properties.status.enum).toEqual(['ok', 'unavailable']);
-    expect(body.paths['/health'].get.responses).toHaveProperty('503');
+    expect(schema.properties.status?.enum).toEqual(['ok', 'unavailable']);
+    expect(responses).toHaveProperty('503');
+  });
+
+  it('descreve o corpo de POST /v1/notifications e exige autenticação', async () => {
+    test = await withDocs();
+
+    const body = await fetchDocument();
+
+    const operation = body.paths['/v1/notifications']!.post!;
+    const schema = resolve(
+      body,
+      operation.requestBody.content['application/json']!.schema,
+    );
+    expect(schema.required).toEqual(['userId', 'text']);
+    expect(schema.properties.text?.maxLength).toBe(4000);
+    expect(operation.security).toEqual([{ bearer: [] }]);
   });
 
   it('serve a interface do Swagger', async () => {
-    app = await createApp(true);
+    test = await withDocs();
 
-    const response = await request(app.getHttpServer())
+    const response = await request(test.app.getHttpServer())
       .get(`/${OPENAPI_UI_PATH}`)
       .redirects(1)
       .expect(200);
@@ -75,9 +89,10 @@ describe('Documentação OpenAPI (e2e)', () => {
   });
 
   it('não expõe a documentação quando não é configurada (produção)', async () => {
-    app = await createApp(false);
+    test = await createTestApp();
+    const server = test.app.getHttpServer();
 
-    await request(app.getHttpServer()).get(`/${OPENAPI_JSON_PATH}`).expect(404);
-    await request(app.getHttpServer()).get(`/${OPENAPI_UI_PATH}`).expect(404);
+    await request(server).get(`/${OPENAPI_JSON_PATH}`).expect(404);
+    await request(server).get(`/${OPENAPI_UI_PATH}`).expect(404);
   });
 });

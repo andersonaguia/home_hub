@@ -3,11 +3,11 @@
 Regras para escrever código neste repositório. A visão geral e o roteiro estão em
 [`../../PLANO.md`](../../PLANO.md).
 
-| Marcador | Significado |
-|---|---|
+| Marcador          | Significado                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------- |
 | **[Obrigatório]** | A arquitetura depende disso. Quando possível, o `npm run verify` barra a violação. |
-| **[Padrão]** | Siga por padrão; desvie só com justificativa registrada no código ou no commit. |
-| **[Não fazer]** | Prática conhecida que não deve entrar. |
+| **[Padrão]**      | Siga por padrão; desvie só com justificativa registrada no código ou no commit.    |
+| **[Não fazer]**   | Prática conhecida que não deve entrar.                                             |
 
 ## 1. Estrutura
 
@@ -82,8 +82,11 @@ export class RegisterDevice {
 ## 4. Domínio
 
 - **[Padrão]** Identificadores gerados na aplicação, nunca pelo banco.
-- **[Obrigatório]** Erro de negócio estende `DomainError`, com `code` estável. Nome descreve
-  o estado, sem sufixo `Error`: `DeviceNotFound`, `NotificationAlreadySent`.
+- **[Obrigatório]** Erro de negócio estende `DomainError`, com `code` estável (prefixado pelo
+  contexto: `IDENTITY_USER_NOT_FOUND`) e `category` (`not_found`, `conflict`, `invalid`,
+  `forbidden`). Nome descreve o estado, sem sufixo `Error`: `UserNotFound`.
+- **[Obrigatório]** A borda traduz a categoria: no HTTP, `DomainErrorFilter` a converte em
+  status (404, 409, 422, 403) e devolve `{ code, message }`.
 - **[Não fazer]** Erro de domínio estendendo `HttpException`. Os erros também saem por MQTT
   e pelo Telegram; cada borda traduz o `code` para o seu formato.
 - **[Padrão]** Enumerações como união de textos (`'pending' | 'sent'`), gravadas como texto.
@@ -111,6 +114,11 @@ Vale para Telegram, `onvif_server`, eWeLink e qualquer serviço fora do processo
 - **[Padrão]** Uma variável de ambiente desliga a integração (`DISABLE_<SISTEMA>`); a
   implementação desligada é escolhida no `.module.ts`, e o restante do código não conhece a flag.
 - **[Não fazer]** Desativar a validação de certificado TLS.
+- **[Obrigatório]** O que um contexto precisa de outro passa por um contrato em
+  `shared/application/ports` (ex.: `UserContactDirectory`, implementado por `identity` e
+  consumido por `notification`).
+- **[Padrão]** Comandos de chat (`/start`) são registrados pelo contrato `ChatCommands`; quem
+  trata o comando não conhece o Telegram.
 
 ## 7. API HTTP e documentação
 
@@ -131,11 +139,11 @@ Vale para Telegram, `onvif_server`, eWeLink e qualquer serviço fora do processo
 
 ## 8. Testes
 
-| Arquivo | Nível | Regra |
-|---|---|---|
-| `<arquivo>.spec.ts` | Unidade | **[Obrigatório]** um por caso de uso e por regra de domínio |
-| `<arquivo>.int-spec.ts` | Integração | **[Obrigatório]** um por repositório e adaptador real |
-| `test/<fluxo>.e2e-spec.ts` | Ponta a ponta | **[Padrão]** um por fluxo HTTP |
+| Arquivo                    | Nível         | Regra                                                       |
+| -------------------------- | ------------- | ----------------------------------------------------------- |
+| `<arquivo>.spec.ts`        | Unidade       | **[Obrigatório]** um por caso de uso e por regra de domínio |
+| `<arquivo>.int-spec.ts`    | Integração    | **[Obrigatório]** um por repositório e adaptador real       |
+| `test/<fluxo>.e2e-spec.ts` | Ponta a ponta | **[Padrão]** um por fluxo HTTP                              |
 
 - **[Obrigatório]** Caso de uso testado com `new`, usando dublês em memória de `testing/`;
   sem módulo de teste do NestJS.
@@ -151,18 +159,24 @@ Vale para Telegram, `onvif_server`, eWeLink e qualquer serviço fora do processo
 
 ## 9. Nomes
 
-| Elemento | Padrão | Exemplo |
-|---|---|---|
-| Arquivos | kebab-case | `register-device.ts` |
-| Contrato | substantivo, classe abstrata | `Clock`, `NotificationChannel` |
-| Implementação | `<Tecnologia><Contrato>` | `SystemClock`, `TelegramChannel` |
-| Dublê | `InMemory…` ou `Fake…` | `InMemoryDevicesRepository`, `FakeClock` |
-| Controller | `<Recurso>Controller`, um por recurso | `DevicesController` |
-| Evento de domínio | passado, com ponto | `device.registered` |
-| Booleanos | `is…`, `has…`, `can…` | `canControl` |
+| Elemento          | Padrão                                | Exemplo                                  |
+| ----------------- | ------------------------------------- | ---------------------------------------- |
+| Arquivos          | kebab-case                            | `register-device.ts`                     |
+| Contrato          | substantivo, classe abstrata          | `Clock`, `NotificationChannel`           |
+| Implementação     | `<Tecnologia><Contrato>`              | `SystemClock`, `TelegramChannel`         |
+| Dublê             | `InMemory…` ou `Fake…`                | `InMemoryDevicesRepository`, `FakeClock` |
+| Controller        | `<Recurso>Controller`, um por recurso | `DevicesController`                      |
+| Evento de domínio | passado, com ponto                    | `device.registered`                      |
+| Booleanos         | `is…`, `has…`, `can…`                 | `canControl`                             |
 
 Nomes seguem a linguagem do negócio, não a implementação. Código, identificadores e commits
-em inglês; documentação e comentários em português.
+em inglês; documentação em português.
+
+- **[Não fazer]** Comentários no código. O que o nome não explica vai para esta documentação
+  (seção 11) ou para o nome de um teste. Exceções: diretivas de ferramenta
+  (`@ts-expect-error`, `oxlint-disable`, `@type` em arquivos `.cjs`).
+- **[Obrigatório]** Identificadores são UUID v7 (`IdGenerator`): padrão, únicos sem consultar o
+  banco e ordenáveis pelo momento de criação, o que mantém os índices compactos.
 
 ## 10. Antes de concluir uma mudança
 
@@ -170,3 +184,61 @@ em inglês; documentação e comentários em português.
 2. Cada caso de uso novo tem `.spec.ts`; cada repositório ou adaptador novo tem `.int-spec.ts`.
 3. Tabela nova entrou por migration.
 4. O `PLANO.md` reflete o estado da fase.
+
+## 11. Contratos e decisões que o código não explica sozinho
+
+Como o código não tem comentários, o que não é evidente pelos nomes fica registrado aqui.
+
+### Shared
+
+- **Portas são classes abstratas** porque servem de contrato e de token de injeção ao mesmo
+  tempo. Coleções (`HEALTH_PROBES`, `NOTIFICATION_CHANNELS`) usam `Symbol`, pois uma lista não
+  tem classe.
+- **`AggregateRoot.pullDomainEvents()`** devolve os eventos pendentes e esvazia a lista.
+  `restore(...)` reconstrói um agregado persistido sem validar nem gerar eventos.
+- **`DomainError.category`** é independente de protocolo; cada borda traduz (HTTP: 404, 409,
+  422, 403).
+- **Configuração** é validada antes de subir o Nest, para falhar cedo; a mensagem de erro cita
+  só os nomes das variáveis, nunca os valores. `parseDatabaseEnv` existe para scripts que não
+  sobem a aplicação. `telegram.botToken` é `undefined` com `DISABLE_TELEGRAM=true`.
+- **`TokenAdminAuthenticator`** compara o token em tempo constante.
+- **`configureApp`** é chamado pelo `main.ts` e pelos testes ponta a ponta, para que os dois
+  tenham o mesmo comportamento HTTP.
+- **Swagger** só é publicado fora de produção. Datas usam `z.string().meta({ format:
+'date-time' })`: `z.iso.datetime()` publicaria uma expressão regular enorme no documento.
+- **`/health`** registra o motivo da falha no log e não o expõe na resposta.
+- **`TelegramPolling`** não aguarda `bot.start()`, que só resolve quando o bot para.
+- **`ChatCommands`**: o handler recebe o contexto e devolve o texto da resposta. `address` é o
+  `chat_id`; `isPrivate` é `false` em grupos. Com o Telegram desligado, os comandos não chegam.
+- **`UserContactDirectory.findContacts`** devolve `null` para usuário inexistente ou desativado
+  e lista vazia para usuário sem canal.
+
+### Identity
+
+- **Vínculo de canal:** o `/start` gera um `LinkRequest` com código de 6 caracteres, válido por
+  15 minutos. Um novo pedido da mesma conta substitui o anterior. O código é comparado sem
+  diferenciar maiúsculas nem espaços nas pontas e é consumido na confirmação.
+- **Alfabeto do código** exclui caracteres que se confundem ao ler ou ditar (0/O, 1/I/L).
+- **Uma conta de canal pertence a no máximo um usuário** (índice único em `user_channels`).
+  Vincular de novo a mesma conta ao mesmo usuário não tem efeito.
+- **`UsersRepository.save`** cria ou atualiza o usuário e seus canais; `list` devolve do mais
+  antigo para o mais novo. Repositórios devolvem cópias independentes.
+
+### Notification
+
+- **`NotificationChannel.send` nunca rejeita:** toda falha volta como `DeliveryResult`.
+  `temporary_failure` vale repetir (rede, tempo limite, 429, 5xx); `permanent_failure` não
+  (conversa inexistente, bot bloqueado, texto inválido).
+- **`NotificationText`** limita a 4000 caracteres, abaixo do limite do Telegram (4096).
+- **`LoggingChannel`** substitui um canal desligado: registra a mensagem no log e a dá como
+  entregue.
+- **`TelegramChannel`** converte o `AbortSignal` nativo para o tipo do grammY, que declara um
+  polyfill compatível.
+
+### Testes
+
+- **Suítes de contrato** (`*.contract.ts`) rodam contra o dublê e contra a implementação real.
+- **`createTestApp`** sobe a aplicação completa com banco libSQL temporário e migrations
+  aplicadas; o Telegram é trocado por dublês e nenhum teste toca a rede.
+- **`telegram-channel.int-spec.ts`** usa o cliente real do grammY com as chamadas HTTP
+  interceptadas.

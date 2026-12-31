@@ -3,7 +3,8 @@
 Hub do ecossistema residencial: recebe eventos dos dispositivos, aplica regras e
 notifica os usuários. O plano completo está em [`../PLANO.md`](../PLANO.md).
 
-**Estado atual: Fase 0 (fundação).** Há apenas o endpoint `GET /health`.
+**Estado atual: Fase 1 (Telegram, texto).** Cadastro de usuários, vínculo com o Telegram
+pelo comando `/start` e envio direto de mensagens.
 
 Com o hub rodando em desenvolvimento, a documentação interativa (Swagger) fica em
 <http://localhost:3000/docs>. Em produção ela é desligada.
@@ -20,9 +21,29 @@ Com o hub rodando em desenvolvimento, a documentação interativa (Swagger) fica
 cp .env.example .env
 ```
 
-Preencha `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` no `.env`. Para rodar sem o
-Turso, use um arquivo local: `TURSO_DATABASE_URL=file:./data/dev.db` (crie a
-pasta `data/` antes) e deixe o token vazio.
+Preencha no `.env`:
+
+| Variável | O que é |
+|---|---|
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Banco **dedicado** ao hub. Não aponte para o banco de outra aplicação: as migrations criam tabelas como `users`. |
+| `ADMIN_TOKEN` | Credencial das rotas de administração, com 24 caracteres ou mais (`openssl rand -hex 24`). |
+| `TELEGRAM_BOT_TOKEN` | Token do bot criado no @BotFather. |
+| `DISABLE_TELEGRAM` | `true` para rodar sem Telegram; as mensagens vão para o log. |
+
+Para rodar sem o Turso, use um arquivo local: `TURSO_DATABASE_URL=file:./data/dev.db`
+(crie a pasta `data/` antes) e deixe o token do banco vazio.
+
+Depois de configurar, crie as tabelas com `npm run db:migrate`.
+
+## Primeiro uso: vincular seu Telegram
+
+Com o hub rodando, abra <http://localhost:3000/docs>, clique em **Authorize** e informe o
+`ADMIN_TOKEN`. Depois:
+
+1. `POST /v1/users` — cadastre-se (`role: admin`) e guarde o `id` devolvido.
+2. No Telegram, envie `/start` ao seu bot. Ele responde com um código de 6 caracteres.
+3. `POST /v1/users/{id}/channels/confirm` — informe o código.
+4. `POST /v1/notifications` — envie um texto para o seu `id`. A mensagem chega no Telegram.
 
 ## Comandos
 

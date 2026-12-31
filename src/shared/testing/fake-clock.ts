@@ -1,6 +1,5 @@
 import { Clock } from '../application/ports/clock.js';
 
-/** Relógio controlado pelo teste. */
 export class FakeClock extends Clock {
   constructor(private current: Date = new Date('2026-01-01T00:00:00Z')) {
     super();

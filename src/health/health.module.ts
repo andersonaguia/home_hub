@@ -10,7 +10,6 @@ import {
 import { DatabaseHealthProbe } from './infrastructure/database-health-probe.js';
 import { HealthController } from './presentation/health.controller.js';
 
-/** Composição do contexto: liga as portas da aplicação às implementações. */
 @Module({
   controllers: [HealthController],
   providers: [

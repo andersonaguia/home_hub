@@ -1,9 +1,3 @@
-/**
- * Regra de dependência da Clean Architecture, verificada por ferramenta.
- *   presentation ─┐
- *   infrastructure ┴─> application ─> domain
- * Contextos (pastas em src/) só conversam entre si através de `shared`.
- */
 const FRAMEWORKS =
   'node_modules/(@nestjs|drizzle-orm|@libsql|express|grammy|mqtt|rxjs|reflect-metadata)';
 

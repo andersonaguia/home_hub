@@ -8,12 +8,12 @@ import {
   parseEnv,
   type AppConfig,
 } from './shared/infrastructure/config/env.schema.js';
+import { configureApp } from './shared/presentation/configure-app.js';
 import {
   OPENAPI_UI_PATH,
   setupOpenApi,
 } from './shared/presentation/openapi.js';
 
-/** Valida a configuração antes de subir o framework: falha cedo e com mensagem direta. */
 function loadConfig(): AppConfig {
   if (existsSync('.env')) process.loadEnvFile('.env');
   try {
@@ -30,6 +30,7 @@ function loadConfig(): AppConfig {
 const config = loadConfig();
 const app = await NestFactory.create(AppModule);
 app.enableShutdownHooks();
+configureApp(app);
 
 const docsEnabled = config.nodeEnv !== 'production';
 if (docsEnabled) setupOpenApi(app);

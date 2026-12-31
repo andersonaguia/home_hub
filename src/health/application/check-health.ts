@@ -14,7 +14,6 @@ export interface HealthReport {
 
 const DEFAULT_TIMEOUT_MS = 3000;
 
-/** Consulta todas as dependências em paralelo e consolida o estado do serviço. */
 export class CheckHealth {
   constructor(
     private readonly probes: readonly HealthProbe[],

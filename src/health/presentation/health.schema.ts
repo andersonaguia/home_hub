@@ -6,7 +6,6 @@ export const healthResponseSchema = z.object({
   status: z
     .enum(['ok', 'unavailable'])
     .describe('`ok` quando todas as dependências respondem'),
-  // `z.iso.datetime()` publicaria uma expressão regular enorme na documentação.
   checkedAt: z
     .string()
     .describe('Momento da verificação (UTC, ISO 8601)')

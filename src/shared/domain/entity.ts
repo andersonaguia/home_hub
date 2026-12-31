@@ -1,4 +1,3 @@
-/** Entidade: comparada pela identidade, não pelos atributos. */
 export abstract class Entity<Id extends string = string> {
   protected constructor(readonly id: Id) {}
 

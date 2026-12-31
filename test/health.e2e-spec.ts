@@ -1,43 +1,22 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
 import {
   HEALTH_PROBES,
   type HealthProbe,
 } from '../src/health/application/ports/health-probe.js';
+import { createTestApp, type TestApp } from './support/create-test-app.js';
 
 describe('GET /health (e2e)', () => {
-  let dir: string;
-  let app: INestApplication<App> | undefined;
-
-  beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'home-hub-e2e-'));
-    process.env.TURSO_DATABASE_URL = `file:${join(dir, 'e2e.db')}`;
-    delete process.env.TURSO_AUTH_TOKEN;
-  });
+  let test: TestApp | undefined;
 
   afterEach(async () => {
-    await app?.close();
-    app = undefined;
+    await test?.close();
+    test = undefined;
   });
 
-  afterAll(() => {
-    rmSync(dir, { recursive: true, force: true });
-  });
+  it('responde 200 com o banco conectado, sem exigir autenticação', async () => {
+    test = await createTestApp();
 
-  it('responde 200 com o banco conectado', async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication();
-    await app.init();
-
-    const response = await request(app.getHttpServer())
+    const response = await request(test.app.getHttpServer())
       .get('/health')
       .expect(200);
 
@@ -55,17 +34,12 @@ describe('GET /health (e2e)', () => {
         throw new Error('senha do banco: segredo');
       },
     };
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(HEALTH_PROBES)
-      .useValue([failing])
-      .compile();
-    moduleRef.useLogger(false);
-    app = moduleRef.createNestApplication();
-    await app.init();
+    test = await createTestApp({
+      customize: (builder) =>
+        builder.overrideProvider(HEALTH_PROBES).useValue([failing]),
+    });
 
-    const response = await request(app.getHttpServer())
+    const response = await request(test.app.getHttpServer())
       .get('/health')
       .expect(503);
 

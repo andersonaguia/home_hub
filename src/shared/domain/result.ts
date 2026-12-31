@@ -1,4 +1,3 @@
-/** Resultado explícito de uma operação que pode falhar por regra de negócio. */
 export type Result<T, E> = Ok<T> | Err<E>;
 
 export interface Ok<T> {
