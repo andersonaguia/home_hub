@@ -8,7 +8,7 @@ import { InMemoryLinkRequestsRepository } from '../testing/in-memory-link-reques
 import { InMemoryUsersRepository } from '../testing/in-memory-users-repository.js';
 import { StartCommand } from './start-command.js';
 
-describe('Comando /start', () => {
+describe('Start Command', () => {
   let users: InMemoryUsersRepository;
   let linkRequests: InMemoryLinkRequestsRepository;
   let chat: InMemoryChatCommands;
@@ -30,7 +30,7 @@ describe('Comando /start', () => {
     ).onModuleInit();
   });
 
-  it('responde com o código de vínculo', async () => {
+  it('should be able to reply with the link code', async () => {
     const reply = await chat.send('start', {
       address: '1001',
       senderName: 'Maria',
@@ -41,7 +41,7 @@ describe('Comando /start', () => {
     expect(reply).toContain('15 minutos');
   });
 
-  it('avisa quando a conta já está vinculada', async () => {
+  it('should not be able to get a code for an account that is already linked', async () => {
     const user = User.create({ id: 'u1', name: 'Maria', role: 'member', now });
     user.linkChannel('telegram', '1001', now);
     await users.save(user);
@@ -51,13 +51,33 @@ describe('Comando /start', () => {
     expect(reply).toBe('Esta conta já está vinculada ao usuário Maria.');
   });
 
-  it('não emite código em grupos', async () => {
+  it('should be able to get a code for a group, identified by its title', async () => {
     const reply = await chat.send('start', {
       address: '-500',
       isPrivate: false,
+      chatTitle: 'Casa',
+      senderName: 'Maria',
     });
 
-    expect(reply).toContain('conversa privada');
-    expect(linkRequests.linkRequests).toHaveLength(0);
+    expect(reply).toContain('Olá, pessoal do grupo Casa!');
+    expect(reply).toContain('O código de vínculo deste grupo é: AAA111');
+    expect(linkRequests.linkRequests[0]).toMatchObject({
+      address: '-500',
+      senderName: 'Casa',
+    });
+  });
+
+  it('should not be able to get a code for a group that is already linked', async () => {
+    const user = User.create({ id: 'u1', name: 'Casa', role: 'member', now });
+    user.linkChannel('telegram', '-500', now);
+    await users.save(user);
+
+    const reply = await chat.send('start', {
+      address: '-500',
+      isPrivate: false,
+      chatTitle: 'Casa',
+    });
+
+    expect(reply).toBe('Este grupo já está vinculado ao usuário Casa.');
   });
 });

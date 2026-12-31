@@ -34,7 +34,7 @@ describe('Send Direct Notification', () => {
     ]);
   });
 
-  it('should send to every linked account of the user', async () => {
+  it('should be able to send to every linked account of the user', async () => {
     contacts.contacts.set('u1', [
       { channel: 'telegram', address: '1001' },
       { channel: 'telegram', address: '1002' },
@@ -49,7 +49,7 @@ describe('Send Direct Notification', () => {
     expect(deliveries).toHaveLength(2);
   });
 
-  it('should report a channel failure without throwing', async () => {
+  it('should be able to report a channel failure without throwing', async () => {
     telegram.failWith('temporary_failure');
 
     const { deliveries } = await sendDirectNotification.execute({
@@ -65,7 +65,7 @@ describe('Send Direct Notification', () => {
     ]);
   });
 
-  it('should report a permanent failure when the channel is not configured', async () => {
+  it('should not be able to deliver when the channel is not configured', async () => {
     sendDirectNotification = new SendDirectNotification(contacts, []);
 
     const { deliveries } = await sendDirectNotification.execute({

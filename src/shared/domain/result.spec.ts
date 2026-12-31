@@ -5,12 +5,12 @@ function half(n: number): Result<number, 'odd'> {
 }
 
 describe('Result', () => {
-  it('carrega o valor em caso de sucesso', () => {
+  it('should be able to carry the value on success', () => {
     const result = half(4);
     expect(result.ok && result.value).toBe(2);
   });
 
-  it('carrega o erro em caso de falha', () => {
+  it('should be able to carry the error on failure', () => {
     const result = half(3);
     expect(!result.ok && result.error).toBe('odd');
   });

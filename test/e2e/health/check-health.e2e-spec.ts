@@ -2,10 +2,10 @@ import request from 'supertest';
 import {
   HEALTH_PROBES,
   type HealthProbe,
-} from '../src/health/application/ports/health-probe.js';
-import { createTestApp, type TestApp } from './support/create-test-app.js';
+} from '../../../src/health/application/ports/health-probe.js';
+import { createTestApp, type TestApp } from '../../support/create-test-app.js';
 
-describe('GET /health (e2e)', () => {
+describe('Check Health (e2e)', () => {
   let test: TestApp | undefined;
 
   afterEach(async () => {
@@ -13,7 +13,7 @@ describe('GET /health (e2e)', () => {
     test = undefined;
   });
 
-  it('responde 200 com o banco conectado, sem exigir autenticação', async () => {
+  it('should be able to get 200 without authentication when the database is up', async () => {
     test = await createTestApp();
 
     const response = await request(test.app.getHttpServer())
@@ -27,7 +27,7 @@ describe('GET /health (e2e)', () => {
     });
   });
 
-  it('responde 503 sem expor o motivo quando uma dependência cai', async () => {
+  it('should not be able to see the failure reason on a 503', async () => {
     const failing: HealthProbe = {
       name: 'database',
       check: async () => {

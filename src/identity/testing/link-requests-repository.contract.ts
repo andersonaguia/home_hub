@@ -18,14 +18,14 @@ export function describeLinkRequestsRepositoryContract(
   createRepository: () =>
     LinkRequestsRepository | Promise<LinkRequestsRepository>,
 ): void {
-  describe(`Contrato de LinkRequestsRepository: ${name}`, () => {
+  describe(`Link Requests Repository Contract: ${name}`, () => {
     let repository: LinkRequestsRepository;
 
     beforeEach(async () => {
       repository = await createRepository();
     });
 
-    it('persiste e recupera pelo código', async () => {
+    it('should be able to save and find a request by code', async () => {
       await repository.save(newRequest('r1', 'AAA111', '1001'));
 
       const found = await repository.findByCode('AAA111');
@@ -37,11 +37,11 @@ export function describeLinkRequestsRepositoryContract(
       expect(found?.expiresAt).toEqual(new Date('2026-12-31T12:15:00Z'));
     });
 
-    it('devolve null para código desconhecido', async () => {
+    it('should not be able to find a request by an unknown code', async () => {
       expect(await repository.findByCode('ZZZ999')).toBeNull();
     });
 
-    it('remove pelo id', async () => {
+    it('should be able to delete a request by id', async () => {
       await repository.save(newRequest('r1', 'AAA111', '1001'));
 
       await repository.deleteById('r1');
@@ -49,7 +49,7 @@ export function describeLinkRequestsRepositoryContract(
       expect(await repository.findByCode('AAA111')).toBeNull();
     });
 
-    it('remove todos os pedidos de uma conta, preservando os das outras', async () => {
+    it('should be able to delete every request of an account, keeping the others', async () => {
       await repository.save(newRequest('r1', 'AAA111', '1001'));
       await repository.save(newRequest('r2', 'BBB222', '1001'));
       await repository.save(newRequest('r3', 'CCC333', '2002'));

@@ -12,7 +12,7 @@ import { ConfirmChannelLink } from './confirm-channel-link.js';
 import { CreateUser } from './create-user.js';
 import { RequestChannelLink } from './request-channel-link.js';
 
-describe('Channel link', () => {
+describe('Channel Link', () => {
   let users: InMemoryUsersRepository;
   let linkRequests: InMemoryLinkRequestsRepository;
   let clock: FakeClock;
@@ -59,7 +59,7 @@ describe('Channel link', () => {
       });
     });
 
-    it('should replace the previous code when the same account asks again', async () => {
+    it('should be able to replace the previous code when the same account asks again', async () => {
       await requestChannelLink.execute(fromTelegram('1001'));
       const second = await requestChannelLink.execute(fromTelegram('1001'));
 
@@ -67,7 +67,7 @@ describe('Channel link', () => {
       expect(linkRequests.linkRequests.map((r) => r.code)).toEqual(['BBB222']);
     });
 
-    it('should not issue a code for an account that is already linked', async () => {
+    it('should not be able to get a code for an account that is already linked', async () => {
       const { user } = await createUser.execute({
         name: 'Maria',
         role: 'member',

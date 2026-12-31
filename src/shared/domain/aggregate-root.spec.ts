@@ -20,17 +20,17 @@ class Fan extends AggregateRoot {
   }
 }
 
-describe('Entity / AggregateRoot', () => {
-  it('compara pela identidade', () => {
+describe('Entity And Aggregate Root', () => {
+  it('should be able to compare by identity', () => {
     expect(Lamp.create('1').equals(Lamp.create('1'))).toBe(true);
     expect(Lamp.create('1').equals(Lamp.create('2'))).toBe(false);
   });
 
-  it('não é igual a outro tipo com o mesmo id', () => {
+  it('should not be able to equal another type with the same id', () => {
     expect(Lamp.create('1').equals(Fan.create('1'))).toBe(false);
   });
 
-  it('registra eventos e os entrega uma única vez', () => {
+  it('should be able to record events and deliver them only once', () => {
     const lamp = Lamp.create('1');
     const at = new Date('2026-12-31T12:00:00Z');
     lamp.turnOn(at);

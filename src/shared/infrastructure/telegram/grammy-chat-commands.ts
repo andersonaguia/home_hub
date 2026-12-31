@@ -30,6 +30,7 @@ export class GrammyChatCommands extends ChatCommands {
           address: String(ctx.chat.id),
           senderName,
           isPrivate: ctx.chat.type === 'private',
+          chatTitle: ctx.chat.title,
         });
       } catch (error) {
         this.logger.error(`Falha no comando /${command}`, error);

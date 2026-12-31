@@ -139,11 +139,11 @@ Vale para Telegram, `onvif_server`, eWeLink e qualquer serviço fora do processo
 
 ## 8. Testes
 
-| Arquivo                    | Nível         | Regra                                                       |
-| -------------------------- | ------------- | ----------------------------------------------------------- |
-| `<arquivo>.spec.ts`        | Unidade       | **[Obrigatório]** um por caso de uso e por regra de domínio |
-| `<arquivo>.int-spec.ts`    | Integração    | **[Obrigatório]** um por repositório e adaptador real       |
-| `test/<fluxo>.e2e-spec.ts` | Ponta a ponta | **[Padrão]** um por fluxo HTTP                              |
+| Arquivo                                           | Nível         | Regra                                                       |
+| ------------------------------------------------- | ------------- | ----------------------------------------------------------- |
+| `<arquivo>.spec.ts`                               | Unidade       | **[Obrigatório]** um por caso de uso e por regra de domínio |
+| `<arquivo>.int-spec.ts`                           | Integração    | **[Obrigatório]** um por repositório e adaptador real       |
+| `test/e2e/<recurso>/<ação>-<recurso>.e2e-spec.ts` | Ponta a ponta | **[Obrigatório]** um por endpoint HTTP                      |
 
 - **[Obrigatório]** Caso de uso testado com `new`, usando dublês em memória de `testing/`;
   sem módulo de teste do NestJS.
@@ -156,6 +156,15 @@ Vale para Telegram, `onvif_server`, eWeLink e qualquer serviço fora do processo
 - **[Padrão]** Tempo sempre pelo `FakeClock`; nenhum teste depende da hora real.
 - **[Obrigatório]** Toda asserção assíncrona com `await` (o lint barra promessa solta).
 - **[Obrigatório]** Testes automáticos não tocam Turso, Telegram nem dispositivos reais.
+- **[Obrigatório]** Cada endpoint HTTP tem o próprio arquivo E2E, com o nome do caso de uso
+  (`test/e2e/users/create-user.e2e-spec.ts`) e `describe('Create User (e2e)')`. O arquivo
+  exercita essa rota: sucesso, autenticação, corpo inválido e cada erro de negócio. Preparação
+  compartilhada fica em `test/support/`.
+- **[Obrigatório]** Título de `it` em inglês, começando por `should be able to …` (o que é
+  permitido ou esperado) ou `should not be able to …` (o que é barrado ou falha). Vale para
+  todos os níveis de teste, sem exceção.
+- **[Padrão]** Título de `describe` em inglês, com o nome do que é testado em palavras
+  separadas: `Create User`, `Users Repository Contract`.
 
 ## 9. Nomes
 
@@ -209,7 +218,7 @@ Como o código não tem comentários, o que não é evidente pelos nomes fica re
 - **`/health`** registra o motivo da falha no log e não o expõe na resposta.
 - **`TelegramPolling`** não aguarda `bot.start()`, que só resolve quando o bot para.
 - **`ChatCommands`**: o handler recebe o contexto e devolve o texto da resposta. `address` é o
-  `chat_id`; `isPrivate` é `false` em grupos. Com o Telegram desligado, os comandos não chegam.
+  `chat_id`; `isPrivate` é `false` em grupos, que trazem o nome em `chatTitle`. Com o Telegram desligado, os comandos não chegam.
 - **`UserContactDirectory.findContacts`** devolve `null` para usuário inexistente ou desativado
   e lista vazia para usuário sem canal.
 
@@ -218,6 +227,10 @@ Como o código não tem comentários, o que não é evidente pelos nomes fica re
 - **Vínculo de canal:** o `/start` gera um `LinkRequest` com código de 6 caracteres, válido por
   15 minutos. Um novo pedido da mesma conta substitui o anterior. O código é comparado sem
   diferenciar maiúsculas nem espaços nas pontas e é consumido na confirmação.
+- **Grupos:** o `/start` em um grupo gera o código para o grupo inteiro (o `chat_id` do grupo é
+  o endereço; o título do grupo identifica o pedido). O grupo é vinculado a um usuário criado
+  para representá-lo, como "Casa". O código fica visível a todos no grupo, mas só vale com a
+  confirmação de um administrador.
 - **Alfabeto do código** exclui caracteres que se confundem ao ler ou ditar (0/O, 1/I/L).
 - **Uma conta de canal pertence a no máximo um usuário** (índice único em `user_channels`).
   Vincular de novo a mesma conta ao mesmo usuário não tem efeito.

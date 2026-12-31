@@ -5,6 +5,7 @@ export interface ChatCommandContext {
   readonly address: string;
   readonly senderName: string;
   readonly isPrivate: boolean;
+  readonly chatTitle?: string;
 }
 
 export type ChatCommandHandler = (

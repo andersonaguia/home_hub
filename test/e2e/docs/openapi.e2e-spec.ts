@@ -3,10 +3,10 @@ import {
   OPENAPI_JSON_PATH,
   OPENAPI_UI_PATH,
   setupOpenApi,
-} from '../src/shared/presentation/openapi.js';
-import { createTestApp, type TestApp } from './support/create-test-app.js';
+} from '../../../src/shared/presentation/openapi.js';
+import { createTestApp, type TestApp } from '../../support/create-test-app.js';
 
-describe('Documentação OpenAPI (e2e)', () => {
+describe('OpenAPI Documentation (e2e)', () => {
   let test: TestApp | undefined;
 
   afterEach(async () => {
@@ -43,7 +43,7 @@ describe('Documentação OpenAPI (e2e)', () => {
     return name ? document.components.schemas[name]! : schema;
   };
 
-  it('descreve o /health a partir do esquema de validação', async () => {
+  it('should be able to describe /health from the validation schema', async () => {
     test = await withDocs();
 
     const body = await fetchDocument();
@@ -62,7 +62,7 @@ describe('Documentação OpenAPI (e2e)', () => {
     expect(responses).toHaveProperty('503');
   });
 
-  it('descreve o corpo de POST /v1/notifications e exige autenticação', async () => {
+  it('should be able to describe the POST /v1/notifications body and its authentication', async () => {
     test = await withDocs();
 
     const body = await fetchDocument();
@@ -77,7 +77,7 @@ describe('Documentação OpenAPI (e2e)', () => {
     expect(operation.security).toEqual([{ bearer: [] }]);
   });
 
-  it('serve a interface do Swagger', async () => {
+  it('should be able to serve the Swagger UI', async () => {
     test = await withDocs();
 
     const response = await request(test.app.getHttpServer())
@@ -88,7 +88,7 @@ describe('Documentação OpenAPI (e2e)', () => {
     expect(response.text).toContain('swagger-ui');
   });
 
-  it('não expõe a documentação quando não é configurada (produção)', async () => {
+  it('should not be able to reach the documentation when it is not set up (production)', async () => {
     test = await createTestApp();
     const server = test.app.getHttpServer();
 

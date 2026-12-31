@@ -67,10 +67,10 @@ describeNotificationChannelContract('TelegramChannel', () => {
   };
 });
 
-describe('TelegramChannel', () => {
+describe('Telegram Channel', () => {
   const message = { to: '1001', text: 'Campainha tocou' };
 
-  it('chama sendMessage com a conversa e o texto', async () => {
+  it('should be able to call sendMessage with the chat and the text', async () => {
     const telegram = createFakeTelegram();
 
     const result = await telegram.channel.send(message);
@@ -89,19 +89,22 @@ describe('TelegramChannel', () => {
     [400, 'Bad Request: chat not found', 'permanent_failure'],
     [429, 'Too Many Requests: retry after 5', 'temporary_failure'],
     [502, 'Bad Gateway', 'temporary_failure'],
-  ])('trata a resposta %i como %s', async (code, description, expected) => {
-    const telegram = createFakeTelegram();
-    telegram.respond({ kind: 'api-error', code, description });
+  ])(
+    'should be able to map the response %i to %s',
+    async (code, description, expected) => {
+      const telegram = createFakeTelegram();
+      telegram.respond({ kind: 'api-error', code, description });
 
-    const result = await telegram.channel.send(message);
+      const result = await telegram.channel.send(message);
 
-    expect(result).toEqual({
-      status: expected,
-      reason: `Telegram ${code}: ${description}`,
-    });
-  });
+      expect(result).toEqual({
+        status: expected,
+        reason: `Telegram ${code}: ${description}`,
+      });
+    },
+  );
 
-  it('trata falha de rede como temporária', async () => {
+  it('should be able to map a network failure to a temporary failure', async () => {
     const telegram = createFakeTelegram();
     telegram.respond({ kind: 'network-error' });
 
@@ -110,7 +113,7 @@ describe('TelegramChannel', () => {
     expect(result.status).toBe('temporary_failure');
   });
 
-  it('desiste após o tempo limite e trata como falha temporária', async () => {
+  it('should not be able to wait beyond the timeout', async () => {
     const telegram = createFakeTelegram(20);
     telegram.respond({ kind: 'hang' });
 

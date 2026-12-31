@@ -11,19 +11,19 @@ export function describeUsersRepositoryContract(
   name: string,
   createRepository: () => UsersRepository | Promise<UsersRepository>,
 ): void {
-  describe(`Contrato de UsersRepository: ${name}`, () => {
+  describe(`Users Repository Contract: ${name}`, () => {
     let repository: UsersRepository;
 
     beforeEach(async () => {
       repository = await createRepository();
     });
 
-    it('devolve null para um usuário inexistente', async () => {
+    it('should not be able to find a user that does not exist', async () => {
       expect(await repository.findById('nao-existe')).toBeNull();
       expect(await repository.findByChannel('telegram', '999')).toBeNull();
     });
 
-    it('persiste e recupera um usuário com seus canais', async () => {
+    it('should be able to save and find a user with its channels', async () => {
       const user = newUser('u1', 'Maria');
       user.linkChannel('telegram', '1001', at(5));
       await repository.save(user);
@@ -40,7 +40,7 @@ export function describeUsersRepositoryContract(
       ]);
     });
 
-    it('atualiza um usuário já salvo, incluindo canais novos', async () => {
+    it('should be able to update a saved user, including new channels', async () => {
       const user = newUser('u1', 'Maria');
       await repository.save(user);
 
@@ -53,7 +53,7 @@ export function describeUsersRepositoryContract(
       expect(await repository.list()).toHaveLength(1);
     });
 
-    it('encontra o usuário pelo canal', async () => {
+    it('should be able to find a user by channel', async () => {
       const maria = newUser('u1', 'Maria');
       maria.linkChannel('telegram', '1001', at(5));
       await repository.save(maria);
@@ -65,7 +65,7 @@ export function describeUsersRepositoryContract(
       expect(await repository.findByChannel('telegram', '2002')).toBeNull();
     });
 
-    it('lista do mais antigo para o mais novo', async () => {
+    it('should be able to list users from oldest to newest', async () => {
       await repository.save(newUser('u2', 'João', 2));
       await repository.save(newUser('u1', 'Maria', 1));
 
@@ -74,7 +74,7 @@ export function describeUsersRepositoryContract(
       expect(users.map((u) => u.name)).toEqual(['Maria', 'João']);
     });
 
-    it('devolve cópias: alterar o resultado não altera o que está salvo', async () => {
+    it('should not be able to change saved data by mutating a returned user', async () => {
       await repository.save(newUser('u1', 'Maria'));
 
       const found = await repository.findById('u1');

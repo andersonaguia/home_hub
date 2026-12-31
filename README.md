@@ -23,12 +23,12 @@ cp .env.example .env
 
 Preencha no `.env`:
 
-| Variável | O que é |
-|---|---|
+| Variável                                 | O que é                                                                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Banco **dedicado** ao hub. Não aponte para o banco de outra aplicação: as migrations criam tabelas como `users`. |
-| `ADMIN_TOKEN` | Credencial das rotas de administração, com 24 caracteres ou mais (`openssl rand -hex 24`). |
-| `TELEGRAM_BOT_TOKEN` | Token do bot criado no @BotFather. |
-| `DISABLE_TELEGRAM` | `true` para rodar sem Telegram; as mensagens vão para o log. |
+| `ADMIN_TOKEN`                            | Credencial das rotas de administração, com 24 caracteres ou mais (`openssl rand -hex 24`).                       |
+| `TELEGRAM_BOT_TOKEN`                     | Token do bot criado no @BotFather.                                                                               |
+| `DISABLE_TELEGRAM`                       | `true` para rodar sem Telegram; as mensagens vão para o log.                                                     |
 
 Para rodar sem o Turso, use um arquivo local: `TURSO_DATABASE_URL=file:./data/dev.db`
 (crie a pasta `data/` antes) e deixe o token do banco vazio.
@@ -45,19 +45,30 @@ Com o hub rodando, abra <http://localhost:3000/docs>, clique em **Authorize** e 
 3. `POST /v1/users/{id}/channels/confirm` — informe o código.
 4. `POST /v1/notifications` — envie um texto para o seu `id`. A mensagem chega no Telegram.
 
+### Notificar um grupo
+
+Para várias pessoas verem a mesma notificação:
+
+1. `POST /v1/users` — crie um usuário que represente o grupo, por exemplo `Casa`.
+2. No Telegram, adicione o bot ao grupo e envie `/start` no grupo.
+3. `POST /v1/users/{id}/channels/confirm` — informe o código, com o `id` do usuário `Casa`.
+
+Se o Telegram converter o grupo em supergrupo (acontece ao mudar certas configurações), o
+identificador do grupo muda: envie `/start` de novo e confirme o código novo.
+
 ## Comandos
 
-| Comando | O que faz |
-|---|---|
-| `npm run start:dev` | Sobe o hub recarregando a cada alteração |
-| `npm run verify` | Formatação, lint, arquitetura, tipos, todos os testes e build |
-| `npm test` | Testes de unidade |
-| `npm run test:int` | Testes de integração (libSQL em arquivo temporário) |
-| `npm run test:e2e` | Testes ponta a ponta via HTTP |
-| `npm run lint:arch` | Confere a regra de dependência entre camadas |
-| `npm run db:generate` | Gera a migration a partir dos schemas |
-| `npm run db:migrate` | Aplica as migrations no banco configurado |
-| `docker compose up -d --build` | Sobe o hub e o Mosquitto |
+| Comando                        | O que faz                                                     |
+| ------------------------------ | ------------------------------------------------------------- |
+| `npm run start:dev`            | Sobe o hub recarregando a cada alteração                      |
+| `npm run verify`               | Formatação, lint, arquitetura, tipos, todos os testes e build |
+| `npm test`                     | Testes de unidade                                             |
+| `npm run test:int`             | Testes de integração (libSQL em arquivo temporário)           |
+| `npm run test:e2e`             | Testes ponta a ponta via HTTP                                 |
+| `npm run lint:arch`            | Confere a regra de dependência entre camadas                  |
+| `npm run db:generate`          | Gera a migration a partir dos schemas                         |
+| `npm run db:migrate`           | Aplica as migrations no banco configurado                     |
+| `docker compose up -d --build` | Sobe o hub e o Mosquitto                                      |
 
 `npm run verify` também roda automaticamente antes de cada `git push`.
 
@@ -84,10 +95,10 @@ As convenções de código (contratos, casos de uso, testes, nomes) estão em
 
 ## Testes
 
-| Arquivo | Nível | Usa |
-|---|---|---|
-| `*.spec.ts` | Unidade | Nada externo |
-| `*.int-spec.ts` | Integração | libSQL em arquivo temporário |
-| `test/*.e2e-spec.ts` | Ponta a ponta | Aplicação Nest completa + Supertest |
+| Arquivo                                           | Nível         | Usa                                                          |
+| ------------------------------------------------- | ------------- | ------------------------------------------------------------ |
+| `*.spec.ts`                                       | Unidade       | Nada externo                                                 |
+| `*.int-spec.ts`                                   | Integração    | libSQL em arquivo temporário                                 |
+| `test/e2e/<recurso>/<ação>-<recurso>.e2e-spec.ts` | Ponta a ponta | Aplicação Nest completa + Supertest, um arquivo por endpoint |
 
 Os testes automáticos nunca tocam o Turso.

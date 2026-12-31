@@ -17,8 +17,8 @@ const hanging = (name: string): HealthProbe => ({
   check: () => new Promise<void>(() => {}),
 });
 
-describe('CheckHealth', () => {
-  it('reporta ok quando todas as dependências respondem', async () => {
+describe('Check Health', () => {
+  it('should be able to report ok when every dependency responds', async () => {
     const report = await new CheckHealth([up('database')], clock).execute();
 
     expect(report).toEqual({
@@ -28,7 +28,7 @@ describe('CheckHealth', () => {
     });
   });
 
-  it('reporta indisponível quando alguma dependência falha', async () => {
+  it('should not be able to report ok when a dependency fails', async () => {
     const report = await new CheckHealth(
       [up('database'), down('broker', 'conexão recusada')],
       clock,
@@ -41,7 +41,7 @@ describe('CheckHealth', () => {
     });
   });
 
-  it('trata como falha a dependência que não responde a tempo', async () => {
+  it('should not be able to report ok when a dependency times out', async () => {
     const report = await new CheckHealth(
       [hanging('database')],
       clock,
@@ -55,7 +55,7 @@ describe('CheckHealth', () => {
     });
   });
 
-  it('reporta ok quando não há dependências a verificar', async () => {
+  it('should be able to report ok when there are no dependencies', async () => {
     const report = await new CheckHealth([], clock).execute();
     expect(report.status).toBe('ok');
   });

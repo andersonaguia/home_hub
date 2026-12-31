@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createLibsqlClient } from '../../shared/infrastructure/database/database.js';
 import { DatabaseHealthProbe } from './database-health-probe.js';
 
-describe('DatabaseHealthProbe (libSQL local)', () => {
+describe('Database Health Probe', () => {
   let dir: string;
 
   beforeAll(() => {
@@ -15,7 +15,7 @@ describe('DatabaseHealthProbe (libSQL local)', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('resolve quando o banco responde', async () => {
+  it('should be able to pass when the database responds', async () => {
     const client = createLibsqlClient({
       url: `file:${join(dir, 'ok.db')}`,
       authToken: undefined,
@@ -27,7 +27,7 @@ describe('DatabaseHealthProbe (libSQL local)', () => {
     client.close();
   });
 
-  it('rejeita quando a conexão está fechada', async () => {
+  it('should not be able to pass when the connection is closed', async () => {
     const client = createLibsqlClient({
       url: `file:${join(dir, 'closed.db')}`,
       authToken: undefined,

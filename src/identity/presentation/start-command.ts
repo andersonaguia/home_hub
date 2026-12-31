@@ -16,24 +16,30 @@ export class StartCommand implements OnModuleInit {
   }
 
   async handle(context: ChatCommandContext): Promise<string> {
-    if (!context.isPrivate) {
-      return 'Para vincular sua conta, envie /start em uma conversa privada comigo.';
-    }
+    const groupName = context.isPrivate
+      ? undefined
+      : (context.chatTitle ?? 'Grupo sem nome');
 
     const result = await this.requestChannelLink.execute({
       channel: context.channel,
       address: context.address,
-      senderName: context.senderName,
+      senderName: groupName ?? context.senderName,
     });
 
     if (result.status === 'already_linked') {
-      return `Esta conta já está vinculada ao usuário ${result.userName}.`;
+      return groupName
+        ? `Este grupo já está vinculado ao usuário ${result.userName}.`
+        : `Esta conta já está vinculada ao usuário ${result.userName}.`;
     }
 
     return [
-      `Olá, ${context.senderName}!`,
+      groupName
+        ? `Olá, pessoal do grupo ${groupName}!`
+        : `Olá, ${context.senderName}!`,
       '',
-      `Seu código de vínculo é: ${result.code}`,
+      groupName
+        ? `O código de vínculo deste grupo é: ${result.code}`
+        : `Seu código de vínculo é: ${result.code}`,
       '',
       'Passe este código ao administrador do hub. Ele vale por 15 minutos.',
     ].join('\n');

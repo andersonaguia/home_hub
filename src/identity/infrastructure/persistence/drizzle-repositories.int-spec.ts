@@ -30,8 +30,8 @@ describeLinkRequestsRepositoryContract(
   async () => new DrizzleLinkRequestsRepository((await freshDatabase()).db),
 );
 
-describe('Restrições do schema de identity', () => {
-  it('impede que a mesma conta de canal pertença a dois usuários', async () => {
+describe('Identity Schema Constraints', () => {
+  it('should not be able to link the same channel account to two users', async () => {
     const { db, client } = await freshDatabase();
     await client.execute(
       "INSERT INTO users (id, name, role, enabled, created_at) VALUES ('u1','A','member',1,0), ('u2','B','member',1,0)",

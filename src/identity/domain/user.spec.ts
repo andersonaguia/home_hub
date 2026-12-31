@@ -6,7 +6,7 @@ const create = (name = 'Maria') =>
   User.create({ id: 'u1', name, role: 'member', now });
 
 describe('User', () => {
-  it('nasce ativo, sem canais, e registra o evento de criação', () => {
+  it('should be able to create an enabled user without channels and record the event', () => {
     const user = create('  Maria  ');
 
     expect(user.name).toBe('Maria');
@@ -17,11 +17,14 @@ describe('User', () => {
     ]);
   });
 
-  it.each(['', '   ', 'x'.repeat(81)])('rejeita o nome %j', (name) => {
-    expect(() => create(name)).toThrow(InvalidUserName);
-  });
+  it.each(['', '   ', 'x'.repeat(81)])(
+    'should not be able to create a user with the name %j',
+    (name) => {
+      expect(() => create(name)).toThrow(InvalidUserName);
+    },
+  );
 
-  it('vincula um canal e registra o evento', () => {
+  it('should be able to link a channel and record the event', () => {
     const user = create();
     user.pullDomainEvents();
 
@@ -36,7 +39,7 @@ describe('User', () => {
     ]);
   });
 
-  it('vincular o mesmo canal de novo não tem efeito', () => {
+  it('should not be able to link the same channel twice', () => {
     const user = create();
     user.linkChannel('telegram', '1001', now);
     user.pullDomainEvents();
@@ -48,7 +51,7 @@ describe('User', () => {
     expect(user.pullDomainEvents()).toEqual([]);
   });
 
-  it('restaurar não gera eventos', () => {
+  it('should be able to restore a user without recording events', () => {
     const user = User.restore('u1', {
       name: 'Maria',
       role: 'admin',

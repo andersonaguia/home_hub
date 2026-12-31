@@ -9,10 +9,10 @@ export function describeNotificationChannelContract(
   name: string,
   createHarness: () => NotificationChannelHarness,
 ): void {
-  describe(`Contrato de NotificationChannel: ${name}`, () => {
+  describe(`Notification Channel Contract: ${name}`, () => {
     const message = { to: '1001', text: 'Campainha tocou' };
 
-    it('confirma a entrega com o identificador dado pelo canal', async () => {
+    it('should be able to deliver and return the channel message id', async () => {
       const { channel } = createHarness();
 
       const result = await channel.send(message);
@@ -22,7 +22,7 @@ export function describeNotificationChannelContract(
       expect(result.providerMessageId).not.toBe('');
     });
 
-    it('devolve falha temporária, sem lançar, quando o canal está fora do ar', async () => {
+    it('should not be able to deliver, without throwing, when the channel is down', async () => {
       const { channel, simulate } = createHarness();
       simulate('temporary');
 
@@ -31,7 +31,7 @@ export function describeNotificationChannelContract(
       expect(result.status).toBe('temporary_failure');
     });
 
-    it('devolve falha permanente, sem lançar, quando o destinatário é inválido', async () => {
+    it('should not be able to deliver, without throwing, when the recipient is invalid', async () => {
       const { channel, simulate } = createHarness();
       simulate('permanent');
 
@@ -40,7 +40,7 @@ export function describeNotificationChannelContract(
       expect(result.status).toBe('permanent_failure');
     });
 
-    it('volta a entregar depois que o canal se recupera', async () => {
+    it('should be able to deliver again after the channel recovers', async () => {
       const { channel, simulate } = createHarness();
       simulate('temporary');
       await channel.send(message);

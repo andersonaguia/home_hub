@@ -18,24 +18,24 @@ class Weight extends ValueObject<{ amount: number; currency: string }> {
   }
 }
 
-describe('ValueObject', () => {
-  it('é igual a outro com o mesmo conteúdo', () => {
+describe('Value Object', () => {
+  it('should be able to equal another with the same content', () => {
     expect(Money.of(10, 'BRL').equals(Money.of(10, 'BRL'))).toBe(true);
   });
 
-  it('é diferente quando o conteúdo muda', () => {
+  it('should not be able to equal another with different content', () => {
     expect(Money.of(10, 'BRL').equals(Money.of(11, 'BRL'))).toBe(false);
   });
 
-  it('é diferente de outro tipo com o mesmo conteúdo', () => {
+  it('should not be able to equal another type with the same content', () => {
     expect(Money.of(10, 'BRL').equals(Weight.of(10, 'BRL'))).toBe(false);
   });
 
-  it('é diferente de undefined', () => {
+  it('should not be able to equal undefined', () => {
     expect(Money.of(10, 'BRL').equals(undefined)).toBe(false);
   });
 
-  it('é imutável', () => {
+  it('should not be able to be mutated', () => {
     const money = Money.of(10, 'BRL');
     expect(() => money.tryToMutate()).toThrow(TypeError);
     expect(money.amount).toBe(10);
